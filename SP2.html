@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>晴天小狗帳號與狗狗管理</title>
+<style>
+  :root { --gap: 12px; --radius: 10px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", Arial, sans-serif; background:#f6f7fb; color:#222; }
+  header { padding: 16px 20px; background: white; border-bottom: 1px solid #e6e8ee; position: sticky; top: 0; z-index: 5;}
+  h1 { margin: 0; font-size: 18px; }
+  .container { display: grid; grid-template-columns: 280px 1fr; gap: var(--gap); padding: var(--gap);}
+  .card { background: white; border:1px solid #e6e8ee; border-radius: var(--radius); }
+  .card header { background: transparent; border: 0; position: static; padding: 14px 14px 0 14px;}
+  .card-body { padding: 14px; }
+  .stack { display: grid; gap: var(--gap);}
+  .row { display: flex; gap: var(--gap); align-items: center; flex-wrap: wrap; }
+  label { font-size: 13px; color:#555; }
+  input[type="text"], input[type="search"], textarea, select {
+    border:1px solid #d4d8e0; border-radius:8px; padding: 10px 12px; font-size: 14px; width: 100%; background:#fff;
+  }
+  input::placeholder, textarea::placeholder { color:#9aa3b2; }
+  button {
+    border:1px solid #cfd6e3; border-radius: 8px; padding: 8px 12px; background:#fff; cursor: pointer; font-size: 14px;
+  }
+  button.primary { background:#2f6feb; border-color:#2f6feb; color:white; }
+  button.danger { background:#ef4444; border-color:#ef4444; color:white; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity:.5; cursor: not-allowed; }
+  .sidebar { padding: 14px; }
+  .accounts { display: grid; gap: 6px; max-height: 60vh; overflow: auto; margin-top: 6px; }
+  .acc-item { display:flex; align-items:center; justify-content: space-between; gap:8px; padding:8px 10px; border:1px solid #e6e8ee; border-radius:8px; cursor:pointer; }
+  .acc-item.active { background:#eef3ff; border-color:#2f6feb; }
+  .acc-id { font-weight: 700; }
+  .muted { color:#778; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid #eef0f5; padding: 10px; text-align: left; vertical-align: top;}
+  th { background:#fafbfe; font-size: 13px; color:#445; position: sticky; top:0; }
+  .actions { display:flex; gap:8px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#f0f3fa; font-size:12px; color:#556; }
+  .footer { display:flex; gap:8px; align-items:center; justify-content: space-between; flex-wrap: wrap; }
+  .hint { font-size: 12px; color:#667085; }
+  .spacer { flex: 1 1 auto; }
+  .hidden { display:none !important; }
+  @media (max-width: 880px) {
+    .container { grid-template-columns: 1fr; }
+    .accounts { max-height: none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>晴天小狗｜帳號 & 狗狗管理（離線可用）</h1>
+  </header>
+
+  <div class="container">
+    <!-- 左側：帳號 -->
+    <section class="card">
+      <header><h2 style="font-size:16px;margin:0;">帳號</h2></header>
+      <div class="card-body stack">
+        <div class="row">
+          <div style="flex:1 1 120px;">
+            <label for="newAccId">新增帳號（兩位數字，如 01）</label>
+            <input id="newAccId" type="text" placeholder="例如 01、02、03" maxlength="4" />
+          </div>
+          <button class="primary" id="btnAddAcc">新增帳號</button>
+        </div>
+
+        <div class="row">
+          <input id="accSearch" type="search" placeholder="搜尋帳號（輸入 01、02…）" />
+        </div>
+
+        <div class="accounts" id="accList"></div>
+
+        <div class="footer">
+          <div class="hint">點選帳號以切換管理。</div>
+          <div class="spacer"></div>
+          <button id="btnDeleteAcc" class="danger" disabled>刪除目前帳號</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側：狗狗 -->
+    <section class="card">
+      <header><h2 style="font-size:16px;margin:0;">狗狗資料（每筆屬於目前選取帳號）</h2></header>
+      <div class="card-body stack">
+        <div class="row">
+          <div style="flex:1 1 220px;">
+            <label for="dogName">狗狗資訊</label>
+            <input id="dogName" type="text" placeholder="例如：色純雪納、灰嘴哈15*…" />
+          </div>
+          <div style="flex:1 1 220px;">
+            <label for="dogNote">備註（可留空）</label>
+            <input id="dogNote" type="text" placeholder="自訂備註…" />
+          </div>
+          <button class="primary" id="btnAddDog">新增狗狗</button>
+        </div>
+
+        <div class="row">
+          <input id="dogSearch" type="search" placeholder="在此帳號內搜尋狗狗…" />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:90px;">帳號</th>
+                <th>狗狗資訊</th>
+                <th style="width:30%;">備註</th>
+                <th style="width:140px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="dogsTbody">
+              <tr><td colspan="4" class="muted">尚未選取帳號</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="footer">
+          <div class="hint">資料自動儲存於本機。建議定期「匯出備份」。</div>
+          <div class="spacer"></div>
+          <div class="actions">
+            <button id="btnExport">匯出 JSON 備份</button>
+            <label for="importFile" class="pill" style="cursor:pointer;">選擇檔案匯入</label>
+            <input id="importFile" class="hidden" type="file" accept="application/json" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+/* ========= 資料模型 =========
+storage schema:
+{
+  accounts: { "01": [{name:"色純雪納", note:""}, {name:"嘴玫瑰比熊7", note:""}], "02": [...] },
+  selected: "01"
+}
+*/
+const LS_KEY = "sunny-dogs-db-v1";
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+
+let db = loadDB();
+renderAccounts();
+renderDogs();
+
+$("#btnAddAcc").addEventListener("click", addAccount);
+$("#newAccId").addEventListener("keydown", e => { if(e.key==="Enter") addAccount(); });
+$("#accSearch").addEventListener("input", renderAccounts);
+$("#btnDeleteAcc").addEventListener("click", deleteCurrentAccount);
+
+$("#btnAddDog").addEventListener("click", addDog);
+$("#dogName").addEventListener("keydown", e => { if(e.key==="Enter") addDog(); });
+$("#dogSearch").addEventListener("input", renderDogs);
+
+$("#btnExport").addEventListener("click", exportJSON);
+$("#importFile").addEventListener("change", importJSON);
+
+function loadDB(){
+  const raw = localStorage.getItem(LS_KEY);
+  if(!raw){
+    return { accounts: {}, selected: null };
+  }
+  try{
+    const parsed = JSON.parse(raw);
+    if(!parsed.accounts) parsed.accounts = {};
+    return parsed;
+  }catch(e){
+    console.warn("DB parse error, reset.", e);
+    return { accounts: {}, selected: null };
+  }
+}
+function saveDB(){ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+
+function normalizeAccId(id){
+  // 保留最多兩到四位，前導 0：'1' -> '01'
+  const m = (id||"").replace(/\D/g,"");
+  if(!m) return "";
+  if(m.length === 1) return "0"+m;
+  if(m.length === 2) return m;
+  // 若使用者給到 3-4 位，也允許
+  return m.slice(0,4);
+}
+
+/* ==== 帳號 ==== */
+function addAccount(){
+  const raw = $("#newAccId").value.trim();
+  const id = normalizeAccId(raw);
+  if(!id){ alert("請輸入帳號（數字），例如 01"); return; }
+  if(db.accounts[id]){ alert(`帳號 ${id} 已存在`); return; }
+  db.accounts[id] = [];
+  db.selected = id;
+  saveDB();
+  $("#newAccId").value="";
+  renderAccounts();
+  renderDogs();
+}
+function renderAccounts(){
+  const q = $("#accSearch").value.trim();
+  const list = Object.keys(db.accounts).sort((a,b)=>a.localeCompare(b, 'zh-Hant', {numeric:true}));
+  const mount = $("#accList");
+  mount.innerHTML = "";
+  const toShow = q ? list.filter(id => id.includes(q)) : list;
+  if(toShow.length === 0){
+    mount.innerHTML = `<div class="muted">尚無帳號，請先新增。</div>`;
+  }else{
+    toShow.forEach(id=>{
+      const el = document.createElement("div");
+      el.className = "acc-item"+(db.selected===id?" active":"");
+      el.innerHTML = `
+        <div>
+          <span class="acc-id">#${id}</span>
+          <span class="muted">共 ${db.accounts[id].length} 隻</span>
+        </div>
+        <div class="muted">切換</div>
+      `;
+      el.addEventListener("click", ()=>{
+        db.selected = id; saveDB(); renderAccounts(); renderDogs();
+      });
+      mount.appendChild(el);
+    });
+  }
+  $("#btnDeleteAcc").disabled = !db.selected;
+}
+function deleteCurrentAccount(){
+  if(!db.selected) return;
+  const id = db.selected;
+  if(!confirm(`確定要刪除帳號 #${id} 及其所有狗狗資料嗎？`)) return;
+  delete db.accounts[id];
+  const rest = Object.keys(db.accounts).sort();
+  db.selected = rest[0] || null;
+  saveDB();
+  renderAccounts();
+  renderDogs();
+}
+
+/* ==== 狗狗 ==== */
+function addDog(){
+  const acc = db.selected;
+  if(!acc){ alert("請先選取帳號或新增帳號。"); return; }
+  const name = $("#dogName").value.trim();
+  const note = $("#dogNote").value.trim();
+  if(!name){ alert("請輸入狗狗資訊（例如：灰嘴哈15*）"); return; }
+  db.accounts[acc].push({ name, note });
+  $("#dogName").value=""; $("#dogNote").value="";
+  saveDB(); renderAccounts(); renderDogs();
+}
+
+function renderDogs(){
+  const tbody = $("#dogsTbody");
+  tbody.innerHTML = "";
+  const acc = db.selected;
+  if(!acc){
+    tbody.innerHTML = `<tr><td colspan="4" class="muted">尚未選取帳號</td></tr>`;
+    $("#btnDeleteAcc").disabled = true;
+    return;
+  }
+  $("#btnDeleteAcc").disabled = false;
+
+  const q = $("#dogSearch").value.trim();
+  const dogs = db.accounts[acc];
+  const filtered = q ? dogs.map((d,i)=>({...d, _idx:i})).filter(d=>d.name.includes(q) || (d.note&&d.note.includes(q))) 
+                     : dogs.map((d,i)=>({...d, _idx:i}));
+
+  if(filtered.length===0){
+    tbody.innerHTML = `<tr><td colspan="4" class="muted">此帳號尚無狗狗，或無符合搜尋。</td></tr>`;
+    return;
+  }
+
+  filtered.forEach(d=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>#${acc}</td>
+      <td>
+        <div contenteditable="true" data-edit="name" data-idx="${d._idx}" style="outline:none;border-radius:6px;padding:4px;">${escapeHTML(d.name)}</div>
+      </td>
+      <td>
+        <div contenteditable="true" data-edit="note" data-idx="${d._idx}" style="outline:none;border-radius:6px;padding:4px;">${escapeHTML(d.note||"")}</div>
+      </td>
+      <td class="actions">
+        <button data-act="up" data-idx="${d._idx}">上移</button>
+        <button data-act="down" data-idx="${d._idx}">下移</button>
+        <button class="danger" data-act="del" data-idx="${d._idx}">刪除</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // 內聯編輯 & 操作
+  tbody.addEventListener("input", handleInlineEdit);
+  tbody.addEventListener("click", handleRowAction, { once:true });
+}
+
+function handleInlineEdit(e){
+  const el = e.target.closest("[data-edit]");
+  if(!el) return;
+  const idx = Number(el.dataset.idx);
+  const field = el.dataset.edit;
+  const acc = db.selected;
+  if(!db.accounts[acc][idx]) return;
+  db.accounts[acc][idx][field] = el.innerText.trim();
+  saveDB();
+}
+
+function handleRowAction(e){
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const act = btn.dataset.act;
+  const idx = Number(btn.dataset.idx);
+  const acc = db.selected;
+  if(!(acc in db.accounts)) return;
+
+  if(act==="del"){
+    if(confirm("確定刪除此狗狗資料？")){
+      db.accounts[acc].splice(idx,1);
+    }
+  }else if(act==="up"){
+    if(idx>0){
+      const arr = db.accounts[acc];
+      [arr[idx-1], arr[idx]] = [arr[idx], arr[idx-1]];
+    }
+  }else if(act==="down"){
+    const arr = db.accounts[acc];
+    if(idx < arr.length-1){
+      [arr[idx], arr[idx+1]] = [arr[idx+1], arr[idx]];
+    }
+  }
+  saveDB();
+  renderAccounts();
+  renderDogs();
+}
+
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "晴天小狗-帳號狗狗備份.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importJSON(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data.accounts || typeof data.accounts !== "object"){ throw new Error("格式不符"); }
+      db = { accounts: data.accounts, selected: data.selected || null };
+      saveDB();
+      renderAccounts(); renderDogs();
+      alert("匯入完成！");
+    }catch(err){
+      alert("匯入失敗：檔案格式不正確。");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+/* 工具 */
+function escapeHTML(s){
+  return (s||"").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+</script>
+</body>
+</html>
